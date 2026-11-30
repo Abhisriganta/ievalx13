@@ -767,7 +767,7 @@ export default function HeroSection({ onHowItWorks, onCompaniesClick }) {
 
                 {/* company cards */}
                 <HeroInfoCard show={isCompany} glow sx={{
-                  width: 210, p: "5px 10px", left: { md: 0, lg: -40 }, top: { md: 190, lg: 160 },
+                    width: 210, p: "5px 10px", left: { md: -20, lg: -130 }, top: { md: 230, lg: 210 },
                 }}>
                                     <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
                     <Box component="svg" viewBox="0 0 44 50" aria-hidden="true" sx={{

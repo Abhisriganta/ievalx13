@@ -32,16 +32,6 @@ export const AUDIENCES = {
         desc: "Add your resume, skills, education, experience, projects and languages. This is what employers see when you apply.",
       },
       {
-        title: "Take the Quick Interview",
-        where: "Profile → Take Quick Interview",
-        desc: "A 10-minute voice interview built from your own resume.",
-        points: [
-          "Quick face check before you begin",
-          "Retake any time, with fresh questions",
-        ],
-        result: "Your CIR: an overall score out of 10, six skill scores, strengths, gaps and a PDF report for you — recruiters see only your score, next to your application.",
-      },
-      {
         title: "Check and improve your resume",
         where: "Resume Builder",
         desc: "IRS checks your resume against real job descriptions for the role and level you pick.",
@@ -54,10 +44,21 @@ export const AUDIENCES = {
         result: "A skill-gap report you can download and work from.",
       },
       {
+        title: "Take the Quick Interview",
+        where: "Profile → Take Quick Interview",
+        desc: "A 10-minute voice interview built from your own resume.",
+        points: [
+          "Quick face check before you begin",
+          "Retake any time, with fresh questions",
+        ],
+        result: "Your CIR: an overall score out of 10, six skill scores, strengths, gaps and a PDF report for you — recruiters see only your score, next to your application.",
+      },
+      {
         title: "Find and apply",
         where: "Find Jobs → Applied Jobs",
         desc: "Only published jobs from verified companies, approved before they go live.",
         points: [
+          "Instant auto job apply — your profile goes to matching jobs automatically",
           "A match score for your resume against each job",
           "Track every application: Applied → Shortlisted → Selected",
           "Save jobs for later, withdraw any time before a decision",
@@ -68,11 +69,11 @@ export const AUDIENCES = {
         where: "Assessments · Smart Interviews",
         desc: "Each recruiter picks which of these rounds a job needs and in what order — not every job has all of them. You get one round at a time; the next opens only after you clear the current one. You're notified by email and in-app.",
         points: [
-          "Assessment — MCQ, short answer, scenario and coding",
+          "Assessment — manual or AI-generated tests with MCQ, short answer, scenario and coding questions",
           "AI Interview — communication, technical and HR sections",
           "Document Interview — questions from the employer's document",
           "Live Interview — book a slot with a verified interviewer",
-          "Campus Drive — AI interviews for placement drives",
+          "Campus Drive — placement drives with the help of AI",
           "Every assessment and AI interview is protected by 35+ proctoring checks",
         ],
       },
@@ -150,8 +151,11 @@ export const AUDIENCES = {
       {
         title: "Review applicants",
         where: "Recruiter → Jobs & Applicants",
-        desc: "Every applicant arrives with a resume match score and their Quick Interview CIR score.",
-        points: ["Shortlist or reject one by one or in bulk"],
+        desc: "Every applicant arrives with an IRS resume match score and their Quick Interview CIR score.",
+        points: ["Shortlist or reject one by one or in bulk",
+                "Filter applicants by location and salary expectations before you shortlist",
+                "Save time with auto scheduling — every shortlisted candidate gets their round and reminders automatically",
+        ],
       },
       {
         title: "Build your hiring pipeline",
@@ -174,7 +178,7 @@ export const AUDIENCES = {
         title: "Hire",
         where: "Pending Candidates → Final Hire",
         desc: "Candidates on hold wait in Pending and can be recalled into a new round. Final-round approvals move to Final Hire.",
-        points: ["Hire by direct call, an offer letter emailed by iEvalX, or your own process"],
+        points: ["Hire by direct call, or your own process"],
         result: "Openings filled are tracked against openings posted.",
       },
       {
@@ -188,6 +192,7 @@ export const AUDIENCES = {
           "8 audit checks on every interview, from score gaps to conduct",
           "Flagged interviews open a case with a deadline; formal action needs a second approver",
           "Compliance officers see alerts, co-sign requests and the full audit trail",
+          "Interview evidence is auto-deleted after 180 days, unless a compliance officer places it on legal hold",
         ],
       },
     ],

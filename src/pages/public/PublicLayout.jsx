@@ -64,6 +64,7 @@ export default function PublicLayout({ children, _hero }) {
       groups: [
         { head: "Know the platform", links: [
           { label: "About iEvalX", onClick: () => navigate("/platform/about-ievalx") },
+          { label: "How hiring works", onClick: () => navigate("/", { state: { scrollTo: "how" } }) },
         ]},
       ],
       featured: {

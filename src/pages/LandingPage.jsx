@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Box, GlobalStyles } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
 import publicSageTheme from "@/theme/publicSageTheme";
@@ -56,6 +56,15 @@ const LandingPage = () => {
   const scrollTo = (ref) =>
     ref?.current?.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
 
+  // Arrived from another page via the "How hiring works" menu link → scroll to that section
+  const location = useLocation();
+  useEffect(() => {
+    if (location.state?.scrollTo === "how") {
+      const t = setTimeout(() => scrollTo(howRef), 300);
+      return () => clearTimeout(t);
+    }
+  }, [location.state]);
+
   const SECTIONS = [
     /* ── 1. JOBS (moved to first — instant job-portal signal) ── */
     {
@@ -85,6 +94,7 @@ const LandingPage = () => {
       groups: [
         { head: "Know the platform", links: [
           { label: "About iEvalX", onClick: () => navigate("/platform/about-ievalx") },
+          { label: "How hiring works", onClick: () => scrollTo(howRef) },
         ]},
       ],
       featured: {
