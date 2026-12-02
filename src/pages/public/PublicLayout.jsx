@@ -47,7 +47,8 @@ export default function PublicLayout({ children, _hero }) {
         ]},
         { head: "Employers", links: [
           { label: "Post a job",         onClick: () => navigate("/auth?view=register-company") },
-          { label: "Run a campus drive", onClick: () => navigate("/services/campus-drive") },
+          { label: "Instant shortlists",      onClick: () => navigate("/services/smart-shortlisting") },
+          { label: "Online & offline drives", onClick: () => navigate("/services/campus-drive") },
         ]},
       ],
       featured: {
@@ -112,15 +113,26 @@ export default function PublicLayout({ children, _hero }) {
     },
     /* ── 4. COMPANY ── */
     {
-      label: "Company", match: ["/our-story", "/what-we-offer", "/blogs"],
+      label: "Company", match: ["/our-story", "/what-we-offer", "/blogs", "/companies"],
+      wide: true,
       groups: [
         { head: "Know us", links: [
           { label: "Our Story",     onClick: () => navigate("/our-story") },
           { label: "What we Offer", onClick: () => navigate("/what-we-offer") },
+          { label: "Testimonials",  onClick: () => navigate("/", { state: { scrollTo: "testi" } }) },
+          { label: "Blog",          onClick: () => navigate("/blogs") },
+          { label: "Support",       onClick: () => navigate("/support") },
         ]},
-        { head: "Resources", links: [
-          { label: "Blog",    onClick: () => navigate("/blogs") },
-          { label: "Support", onClick: () => navigate("/support") },
+        { head: "Explore companies", links: [
+          { label: "Startups",           onClick: () => navigate("/companies?type=Start-up") },
+          { label: "MNCs",               onClick: () => navigate("/companies?type=MNC") },
+          { label: "Product-based",      onClick: () => navigate("/companies?type=Product-based") },
+          { label: "Service-based",      onClick: () => navigate("/companies?type=Service-based") },
+        ]},
+        { head: "Explore collections", links: [
+          { label: "Top companies",           onClick: () => navigate("/", { state: { scrollTo: "companies" } }) },
+          { label: "IT & software companies", onClick: () => navigate("/companies?group=it") },
+          { label: "All industries",          onClick: () => navigate("/", { state: { scrollTo: "industries" } }) },
         ]},
       ],
       featured: {

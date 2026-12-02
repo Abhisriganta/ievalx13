@@ -57,7 +57,7 @@ const HIDDEN_SCROLLBAR = {
   '&::-webkit-scrollbar-thumb': { background: 'transparent' },
 };
 
-const COMPANY_TYPES = ['FMCG', 'MNC', 'Start-up', 'Product-based', 'B2B', 'Private', 'Government', 'Others'];
+const COMPANY_TYPES = ['FMCG', 'MNC', 'Start-up', 'Product-based', 'Service-based', 'B2B', 'Private', 'Government', 'Others'];
 const JOB_TYPES = ['Internship', 'Full-time', 'Part-time', 'Contract', 'Freelance'];
 const GENDER_OPTIONS = ['Male', 'Female', 'All'];
 const SHIFT_OPTIONS = ['Day', 'Midday', 'Night', 'Rotational'];

@@ -26,6 +26,8 @@ const CategoriesPage      = lazy(() => import('@/pages/public/CategoriesPage'));
 const BlogsPage           = lazy(() => import('@/pages/public/BlogsPage'));
 const BlogPostPage        = lazy(() => import('@/pages/public/BlogPostPage'));
 const SupportPage         = lazy(() => import('@/pages/public/SupportPage'));
+const CompaniesPage       = lazy(() => import('@/pages/public/CompaniesPage'));
+const CompanyDetailPage   = lazy(() => import('@/pages/public/CompanyDetailPage'));
 const FeaturePage         = lazy(() => import('@/pages/public/FeaturePage'));
 const AboutIevalxPage     = lazy(() => import('@/pages/public/AboutIevalxPage'));
 const ServicePage         = lazy(() => import('@/pages/public/ServicePage'));
@@ -260,6 +262,8 @@ const AppRouter = () => {
         <Route path="/blogs"       element={<BlogsPage />} />
         <Route path="/blogs/:slug" element={<BlogPostPage />} />
         <Route path="/support"     element={<SupportPage />} />
+        <Route path="/companies"     element={<CompaniesPage />} />
+        <Route path="/companies/:id" element={<CompanyDetailPage />} />
         <Route path="/pricing"     element={<Navigate to="/" replace />} />
         <Route path="/what-we-offer" element={<WhatWeOfferPage />} />
         <Route path="/our-story"   element={<OurStoryPage />} />

@@ -11,7 +11,7 @@ import HeroVideoShowcase from "./HeroVideoShowcase";
 
 
 /* Headline jobs figure on the stat card — one place to change it. */
-const HERO_JOBS_STAT = { value: 5, suffix: " lakh+", label: "Jobs to explore", icon: "💼" };
+const HERO_JOBS_STAT = { value: 5, suffix: " lakh+", label: "More roles opening soon", icon: "💼" };
 
 /* Popular search chips under the search bar (Naukri-style).
    Each opens /jobs with the matching filter. */
@@ -101,9 +101,7 @@ const HERO_LOGOS_SEEKER = [
   { name: "Tata",                  domain: "tata.com",       fallback: "#486AAE" },
   { name: "Wipro",                 domain: "wipro.com",      fallback: "#44225D" },
   { name: "Lanciere Technologies", src: "/lanciere-logo.png", fallback: "#1E88E5" },
-  { name: "HCL",                   domain: "hcl.com",     fallback: "#0B57A0" },
   { name: "CGI",                   domain: "cgi.com",        fallback: "#E31937" },
-  { name: "Deloitte",              domain: "deloitte.com",   fallback: "#86BC25" },
   { name: "EY",                    domain: "ey.com",         fallback: "#FFE600" },
 ];
 const HERO_LOGOS_COMPANY = [
@@ -111,9 +109,7 @@ const HERO_LOGOS_COMPANY = [
   { name: "Google",       domain: "google.com",     fallback: "#4285F4" },
   { name: "Amazon",       domain: "amazon.com",     fallback: "#FF9900" },
   { name: "Wells Fargo",  domain: "wellsfargo.com", fallback: "#D71E28" },
-  { name: "Oracle",       domain: "oracle.com",     fallback: "#F80000" },
   { name: "Apple",        domain: "apple.com",      fallback: "#555555" },
-  { name: "SAP",          domain: "sap.com",        fallback: "#008FD3" },
 ];
 const QUOTE_MS = 4600;
 
@@ -401,7 +397,7 @@ function HiredStatCard() {
           fontFamily: FONT, fontSize: 24, fontWeight: 800, color: C.ink, lineHeight: 1,
           fontVariantNumeric: "tabular-nums",
         }}>
-          {`${count}${stat.suffix}`}
+          {stat.text ?? `${count}${stat.suffix}`}
         </Typography>
         <Box component="span" sx={{
           fontSize: 16, lineHeight: 1, display: "inline-block",

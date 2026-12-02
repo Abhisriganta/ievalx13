@@ -34,7 +34,7 @@ const FONT          = "'Jost','DM Sans',sans-serif";
 const DIALOG_SHADOW = '0 24px 48px -12px rgba(2,33,36,0.18)';
 
 /* ── Constants — identical to admin PostJob.jsx ───────────────────── */
-const COMPANY_TYPES = ['FMCG', 'MNC', 'Start-up', 'Product-based', 'B2B', 'Private', 'Government', 'Others'];
+const COMPANY_TYPES = ['FMCG', 'MNC', 'Start-up', 'Product-based', 'Service-based', 'B2B', 'Private', 'Government', 'Others'];
 const JOB_TYPES     = ['Internship', 'Full-time', 'Part-time', 'Contract', 'Freelance'];
 const GENDER_OPTIONS = ['Male', 'Female', 'All'];
 const SHIFT_OPTIONS  = ['Day', 'Midday', 'Night', 'Rotational'];

@@ -269,6 +269,7 @@ const NAV_CSS = {
     display: "flex", flexDirection: "column", border: "none",
     fontFamily: FONT, textAlign: "left",
     gridColumn: 3, // always the right-hand column, even when a menu has only one link group
+    alignSelf: "start", // size to content instead of stretching to the link columns' height
     transition: REDUCED ? "none" : "transform .3s cubic-bezier(0.22,1,0.36,1), box-shadow .3s ease",
   },
   ".mega-featured:hover, .mega-featured:focus-visible": {

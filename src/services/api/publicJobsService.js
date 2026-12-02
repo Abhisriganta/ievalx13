@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/services/api/axiosInstance';
 
 /* ── Industry normalisation (MUST mirror job_post.py _clean_industry) ──── */
@@ -411,4 +411,216 @@ export function usePublicJobDetail(jobId) {
   const reload = () => setAttempt((a) => a + 1);
 
   return { job, loading, notFound, error, reload };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PUBLIC COMPANY DIRECTORY — /companies, /companies/:id
+   API: GET /api/jobs/companies, GET /api/jobs/companies/:id (ms-jobs)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── MOCK DATA (fictional companies) — delete this section once USE_MOCK is false ── */
+const _mockDaysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+
+const MOCK_CO = [
+  { id: 9001, name: 'Nimbus Labs',           types: ['Start-up'],      industries: ['IT Services & Software'], city: 'Hyderabad',  employee_range: '11-50',     established_year: 2021,
+    about: 'Nimbus Labs builds cloud-native tools for small engineering teams. We hire on skills, not pedigree.' },
+  { id: 9002, name: 'Corelane Technologies', types: ['MNC'],           industries: ['Information Technology'], city: 'Bengaluru',  employee_range: '5000+',     established_year: 1998,
+    about: 'Corelane delivers enterprise platforms for banks, insurers and retailers across 14 countries.' },
+  { id: 9003, name: 'Pixelforge Studios',    types: ['Product-based'], industries: ['Software Product'],       city: 'Pune',       employee_range: '201-500',   established_year: 2014,
+    about: 'Pixelforge makes design and collaboration software used by product teams worldwide.' },
+  { id: 9004, name: 'Brightpath Consulting', types: ['Service-based'], industries: ['IT Services'],            city: 'Chennai',    employee_range: '1001-5000', established_year: 2006,
+    about: 'Brightpath is a technology services partner for digital transformation and managed cloud.' },
+  { id: 9005, name: 'Greenleaf Finserv',     types: ['Start-up'],      industries: ['Fintech'],                city: 'Mumbai',     employee_range: '51-200',    established_year: 2019,
+    about: 'Greenleaf makes credit simple for first-time borrowers with a fully digital lending stack.' },
+  { id: 9006, name: 'Medisphere Health',     types: ['MNC'],           industries: ['Healthcare'],             city: 'Delhi',      employee_range: '1001-5000', established_year: 2002,
+    about: 'Medisphere runs diagnostics and hospital-software businesses serving 300+ hospitals.' },
+  { id: 9007, name: 'Quantico Analytics',    types: ['Product-based'], industries: ['SaaS', 'Data & Analytics'], city: 'Hyderabad', employee_range: '51-200',    established_year: 2017,
+    about: 'Quantico builds a self-serve analytics platform for operations teams.' },
+  { id: 9008, name: 'Stackbridge Solutions', types: ['Service-based'], industries: ['IT Services & Consulting'], city: 'Noida',    employee_range: '201-500',   established_year: 2011,
+    about: 'Stackbridge provides full-stack engineering and QA teams for product companies.' },
+  { id: 9009, name: 'Urbankart Retail',      types: ['Start-up'],      industries: ['E-commerce'],             city: 'Bengaluru',  employee_range: '201-500',   established_year: 2018,
+    about: 'Urbankart is a quick-commerce platform delivering groceries in under 20 minutes.' },
+  { id: 9010, name: 'Aerotek Manufacturing', types: ['Private'],       industries: ['Manufacturing'],          city: 'Coimbatore', employee_range: '501-1000',  established_year: 1994,
+    about: 'Aerotek manufactures precision components for the automotive and aerospace industries.' },
+  { id: 9011, name: 'Civic Digital Services', types: ['Government'],   industries: ['Public Sector Technology'], city: 'Hyderabad', employee_range: '1001-5000', established_year: 2008,
+    about: 'Civic Digital Services builds and runs citizen-facing digital platforms for the state.' },
+];
+
+/* role templates: [title, skills, expMin, expMax, salMin(LPA), salMax(LPA), workMode] */
+const MOCK_ROLES = {
+  tech:    [['Full Stack Developer', 'React, Django, PostgreSQL', 2, 5, 8, 14, 'Hybrid'],
+            ['Backend Engineer', 'Python, FastAPI, Docker', 1, 3, 6, 10, 'On-site'],
+            ['DevOps Engineer', 'AWS, Kubernetes, Jenkins', 3, 6, 12, 20, 'Hybrid'],
+            ['QA Automation Engineer', 'Selenium, Java, API testing', 1, 4, 5, 9, 'On-site'],
+            ['Frontend Developer', 'React, TypeScript, CSS', 0, 2, 4, 7, 'Remote']],
+  product: [['Product Designer', 'Figma, UX research, Prototyping', 2, 5, 10, 18, 'Hybrid'],
+            ['Data Analyst', 'SQL, Python, Power BI', 1, 3, 6, 10, 'Hybrid'],
+            ['Product Manager', 'Roadmaps, Analytics, Agile', 4, 8, 18, 30, 'On-site']],
+  finance: [['Credit Risk Analyst', 'SQL, Excel, Risk models', 1, 4, 7, 12, 'On-site'],
+            ['Android Developer', 'Kotlin, Jetpack, REST APIs', 2, 5, 9, 15, 'Hybrid']],
+  health:  [['Clinical Data Coordinator', 'Clinical research, Excel', 0, 2, 3, 5, 'On-site'],
+            ['Healthcare Software Engineer', 'Java, Spring Boot, HL7', 2, 6, 9, 16, 'Hybrid']],
+  retail:  [['Operations Executive', 'Supply chain, Excel', 0, 2, 3, 5, 'On-site'],
+            ['Growth Marketing Manager', 'SEO, Performance marketing', 3, 6, 10, 16, 'Hybrid']],
+  mfg:     [['Production Engineer', 'Lean manufacturing, CNC', 1, 4, 4, 7, 'On-site'],
+            ['Quality Inspector', 'ISO 9001, Measurement tools', 0, 3, 3, 5, 'On-site']],
+  gov:     [['Systems Administrator', 'Linux, Networking, Security', 2, 5, 6, 10, 'On-site'],
+            ['Business Analyst', 'Requirements, SQL, Documentation', 1, 4, 5, 9, 'On-site']],
+};
+const MOCK_ROLE_SET = { 9001: 'tech', 9002: 'tech', 9003: 'product', 9004: 'tech', 9005: 'finance', 9006: 'health',
+                   9007: 'product', 9008: 'tech', 9009: 'retail', 9010: 'mfg', 9011: 'gov' };
+const MOCK_JOB_COUNT = { 9001: 3, 9002: 5, 9003: 3, 9004: 4, 9005: 2, 9006: 2, 9007: 3, 9008: 4, 9009: 2, 9010: 2, 9011: 2 };
+
+function _mockBuildJobs(co) {
+  const pool = MOCK_ROLES[MOCK_ROLE_SET[co.id]];
+  return Array.from({ length: MOCK_JOB_COUNT[co.id] }, (_, i) => {
+    const [title, skills, eMin, eMax, sMin, sMax, wm] = pool[i % pool.length];
+    return {
+      id: co.id * 100 + i + 1,
+      company_id: co.id,
+      company_name: co.name,
+      company_type: co.types[0],
+      company_logo_url: null,
+      job_title: title,
+      job_city: co.city,
+      job_type: 'Full-time',
+      work_mode_display: wm,
+      experience_min: eMin,
+      experience_max: eMax,
+      salary_min: sMin,
+      salary_max: sMax,
+      industry_preference: co.industries[0],
+      required_skills: skills,
+      job_description_snippet: `${co.name} is hiring a ${title} in ${co.city}.`,
+      created_at: _mockDaysAgo(i * 2 + 1),
+      applicants: 0,
+      openings: 1,
+    };
+  });
+}
+
+const MOCK_JOBS_BY_CO = Object.fromEntries(MOCK_CO.map((c) => [c.id, _mockBuildJobs(c)]));
+
+const _mockCompanyRow = (c) => ({
+  id: c.id,
+  name: c.name,
+  logo_url: null,
+  is_verified: true,
+  types: c.types,
+  industries: c.industries,
+  city: c.city,
+  employee_range: c.employee_range,
+  established_year: c.established_year,
+  open_roles: MOCK_JOBS_BY_CO[c.id].length,
+});
+
+const MOCK_COMPANIES_RESPONSE = {
+  Total: MOCK_CO.length,
+  Companies: MOCK_CO.map(_mockCompanyRow).sort((a, b) => b.open_roles - a.open_roles),
+};
+
+function mockCompanyResponse(companyId) {
+  const c = MOCK_CO.find((x) => String(x.id) === String(companyId));
+  if (!c) return null;
+  return {
+    Company: { ..._mockCompanyRow(c), about: c.about, website: null, linkedin: null, locations: c.city },
+    Jobs: MOCK_JOBS_BY_CO[c.id],
+  };
+}
+
+/* ── company service ── */
+/* true  → pages show mock data (MOCK DATA section above), no network call.
+   false → pages call the backend. Flip to false once
+           ms-jobs /api/jobs/companies is deployed to production.       */
+export const USE_MOCK = true;
+const _mockDelay = (data) => new Promise((resolve) => setTimeout(() => resolve(data), 250));
+
+/* Filter-rail options (labels shown → stored type value). */
+export const COMPANY_TYPE_OPTIONS = [
+  { label: 'Startup',       value: 'Start-up' },
+  { label: 'MNC',           value: 'MNC' },
+  { label: 'Product-based', value: 'Product-based' },
+  { label: 'Service-based', value: 'Service-based' },
+  { label: 'Government',    value: 'Government' },
+  { label: 'Private',       value: 'Private' },
+];
+
+export function mapPublicCompany(c) {
+  if (!c) return null;
+  const name = c.name || 'Verified Employer';
+  return {
+    id:            c.id,
+    name,
+    initials:      companyInitials(name),
+    color:         companyColor(name),
+    logoUrl:       c.logo_url || null,
+    isVerified:    !!c.is_verified,
+    types:         c.types || [],
+    industries:    c.industries || [],
+    city:          c.city || null,
+    employeeRange: c.employee_range || null,
+    established:   c.established_year || null,
+    openRoles:     Number(c.open_roles || 0),
+    about:         c.about || '',
+    website:       c.website || null,
+    linkedin:      c.linkedin || null,
+    locations:     c.locations || null,
+  };
+}
+
+export async function fetchPublicCompanies(params = {}) {
+  const data = USE_MOCK
+    ? await _mockDelay(MOCK_COMPANIES_RESPONSE)
+    : (await api.get('/jobs/companies', { params })).data;
+  return (data?.Companies || []).map(mapPublicCompany).filter(Boolean);
+}
+
+export async function fetchPublicCompany(companyId) {
+  let data;
+  if (USE_MOCK) {
+    data = await _mockDelay(mockCompanyResponse(companyId));
+    if (!data) throw Object.assign(new Error('Company not found'), { response: { status: 404 } });
+  } else {
+    data = (await api.get(`/jobs/companies/${companyId}`)).data;
+  }
+  return {
+    company: mapPublicCompany(data?.Company),
+    jobs:    (data?.Jobs || []).map(mapPublicJob).filter(Boolean),
+  };
+}
+
+/* ── hooks ── */
+export function usePublicCompanies() {
+  const [companies, setCompanies] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const reload = useCallback(() => {
+    setLoading(true); setError(null);
+    return fetchPublicCompanies()
+      .then((list) => { setCompanies(list); return list; })
+      .catch((err) => { setError(err); throw err; })
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { reload().catch(() => {}); }, [reload]);
+  return { companies, loading, error, reload };
+}
+
+export function usePublicCompany(companyId) {
+  const [data, setData] = useState({ company: null, jobs: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const reload = useCallback(() => {
+    if (!companyId) return Promise.resolve(null);
+    setLoading(true); setError(null);
+    return fetchPublicCompany(companyId)
+      .then((d) => { setData(d); return d; })
+      .catch((err) => { setError(err); throw err; })
+      .finally(() => setLoading(false));
+  }, [companyId]);
+
+  useEffect(() => { reload().catch(() => {}); }, [reload]);
+  return { ...data, loading, error, reload };
 }

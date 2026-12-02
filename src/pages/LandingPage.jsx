@@ -21,7 +21,6 @@ import FeatureJobs from "./landing/FeatureJobs";
 import Cta40 from "./landing/Cta40";
 import TestimonialsSection from "./landing/Testimonials";
 import FaqSection from "./landing/FaqSection";
-import UploadCv from "./landing/UploadCv";
 import BlogsSection from "./landing/Blogs";
 import FooterSection from "./landing/Footer";
 
@@ -59,6 +58,14 @@ const LandingPage = () => {
   // Arrived from another page via the "How hiring works" menu link → scroll to that section
   const location = useLocation();
   useEffect(() => {
+    if (location.state?.scrollTo === "companies") {
+      const t = setTimeout(() => scrollTo(compRef), 300);
+      return () => clearTimeout(t);
+    }
+    if (location.state?.scrollTo === "industries") {
+      const t = setTimeout(() => scrollTo(catRef), 300);
+      return () => clearTimeout(t);
+    }
     if (location.state?.scrollTo === "how") {
       const t = setTimeout(() => scrollTo(howRef), 300);
       return () => clearTimeout(t);
@@ -77,7 +84,8 @@ const LandingPage = () => {
         ]},
         { head: "Employers", links: [
           { label: "Post a job",         onClick: () => navigate("/auth?view=register-company") },
-          { label: "Run a campus drive", onClick: () => navigate("/services/campus-drive") },
+          { label: "Instant shortlists",      onClick: () => navigate("/services/smart-shortlisting") },
+          { label: "Online & offline drives", onClick: () => navigate("/services/campus-drive") },
         ]},
       ],
       featured: {
@@ -142,16 +150,26 @@ const LandingPage = () => {
     },
     /* ── 4. COMPANY (moved to last) ── */
     {
-      label: "Company", match: ["/our-story", "/what-we-offer", "/blogs"],
+      label: "Company", match: ["/our-story", "/what-we-offer", "/blogs", "/companies"],
+      wide: true,
       groups: [
         { head: "Know us", links: [
           { label: "Our Story",     onClick: () => navigate("/our-story") },
           { label: "What we Offer", onClick: () => navigate("/what-we-offer") },
           { label: "Testimonials",  onClick: () => scrollTo(testiRef) },
+          { label: "Blog",          onClick: () => scrollTo(blogRef) },
+          { label: "Support",       onClick: () => navigate("/support") },
         ]},
-        { head: "Resources", links: [
-          { label: "Blog",    onClick: () => scrollTo(blogRef) },
-          { label: "Support", onClick: () => navigate("/support") },
+        { head: "Explore companies", links: [
+          { label: "Startups",           onClick: () => navigate("/companies?type=Start-up") },
+          { label: "MNCs",               onClick: () => navigate("/companies?type=MNC") },
+          { label: "Product-based",      onClick: () => navigate("/companies?type=Product-based") },
+          { label: "Service-based",      onClick: () => navigate("/companies?type=Service-based") },
+        ]},
+        { head: "Explore collections", links: [
+          { label: "Top companies",           onClick: () => scrollTo(compRef) },
+          { label: "IT & software companies", onClick: () => navigate("/companies?group=it") },
+          { label: "All industries",          onClick: () => scrollTo(catRef) },
         ]},
       ],
       featured: {
@@ -201,7 +219,6 @@ const LandingPage = () => {
       <Cta40 />
       <TestimonialsSection testiRef={testiRef} />
       <FaqSection />
-      <UploadCv />
       <BlogsSection blogRef={blogRef} />
       <FooterSection />
     </Box>

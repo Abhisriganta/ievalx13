@@ -413,8 +413,7 @@ function useDirectionalSticky({ topOffset = 92, bottomGap = 24 } = {}) {
 }
 
 export default function BrowseJobsPage() {
-  /* Direction-aware sticky for the tall filter rail — no inner scrollbar. */
-  const { spacerRef, panelRef } = useDirectionalSticky({ topOffset: 92, bottomGap: 24 });
+
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
@@ -568,13 +567,10 @@ export default function BrowseJobsPage() {
           gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "278px minmax(0, 1fr)" },
         }}>
           
-          <Box sx={{ display: { xs: "none", md: "block" }, minWidth: 0, alignSelf: "stretch" }}>
-            <Box ref={spacerRef} aria-hidden />
-            <Box ref={panelRef}>
-              <FadeUp>
-                <FilterRail f={f} setF={setF} onReset={resetAll} activeCount={activeCount} opts={opts} />
-              </FadeUp>
-            </Box>
+          <Box sx={{ display: { xs: "none", md: "block" }, minWidth: 0, alignSelf: "start" }}>
+            <FadeUp>
+              <FilterRail f={f} setF={setF} onReset={resetAll} activeCount={activeCount} opts={opts} />
+            </FadeUp>
           </Box>
 
           {/* ── results column ── */}
