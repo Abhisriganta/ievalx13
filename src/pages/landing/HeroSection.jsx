@@ -11,7 +11,7 @@ import HeroVideoShowcase from "./HeroVideoShowcase";
 
 
 /* Headline jobs figure on the stat card — one place to change it. */
-const HERO_JOBS_STAT = { value: 5, suffix: " lakh+", label: "More roles opening soon", icon: "💼" };
+const HERO_JOBS_STAT = { value: 5, suffix: " lakh+", label: "Jobs to explore", icon: "💼" };
 
 /* Popular search chips under the search bar (Naukri-style).
    Each opens /jobs with the matching filter. */
@@ -376,7 +376,7 @@ function HiredStatCard() {
       ref={ref}
       elevation={0}
       sx={{
-        position: "absolute", left: { md: 0 }, top: { md: 0 }, display: { xs: "none", md: "block" },
+        position: "absolute", left: { md: -170, lg: -100 }, top: { md: 125, lg: 15 }, display: { xs: "none", md: "block" },
         bgcolor: "#fff", borderRadius: 3.5, p: "16px 22px",
         boxShadow: "0 22px 55px rgba(31,49,43,0.18)", zIndex: 6,
         minWidth: 148, textAlign: "center",
@@ -397,7 +397,7 @@ function HiredStatCard() {
           fontFamily: FONT, fontSize: 24, fontWeight: 800, color: C.ink, lineHeight: 1,
           fontVariantNumeric: "tabular-nums",
         }}>
-          {stat.text ?? `${count}${stat.suffix}`}
+          {`${count}${stat.suffix}`}
         </Typography>
         <Box component="span" sx={{
           fontSize: 16, lineHeight: 1, display: "inline-block",
@@ -526,24 +526,6 @@ export default function HeroSection({ onHowItWorks, onCompaniesClick }) {
             clipPath: "polygon(64% 100%, 100% 52%, 100% 100%)",
           }} />
 
-          {/* ribbon band — right 58% of the hero; single continuous path */}
-          <Box sx={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "58%" }}>
-            <Box component="svg" viewBox="0 0 800 760" preserveAspectRatio="xMidYMid slice"
-              sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
-              <Box component="path"
-                d="M -30 345 C 40 200, 120 130, 195 205 C 240 252, 268 300, 310 262 C 352 224, 330 152, 288 172 C 252 190, 268 262, 352 250 C 452 235, 470 128, 590 122 C 682 118, 700 210, 745 268 C 782 316, 810 360, 840 420"
-                fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="6.5" strokeLinecap="round"
-                pathLength="1"
-                sx={{
-                  strokeDasharray: 1, strokeDashoffset: REDUCED ? 0 : 1,
-                  animation: REDUCED ? "none" : "ribbonDraw 2.4s cubic-bezier(0.45,0,0.2,1) 0.45s forwards",
-                  "@keyframes ribbonDraw": { to: { strokeDashoffset: 0 } },
-                }}
-              />
-            </Box>
-
-
-          </Box>
         </Box>
 
         {/* ── HERO CONTENT ── */}
@@ -703,67 +685,59 @@ export default function HeroSection({ onHowItWorks, onCompaniesClick }) {
                 {/* Landscape video bite — right side, below the top-left card.
                      Swaps per toggle; re-keyed so the component remounts on view change.
                      TODO: replace company video src once a dedicated clip is ready. */}
-                <Box key={view} sx={{ position: { md: "absolute" }, right: { md: 4 }, top: { md: 220 }, zIndex: 3 }}>
+                <Box key={view} sx={{ position: { md: "absolute" }, right: { md: 4 }, top: { md: 30, lg: 30 }, zIndex: 3 }}>
                   <HeroVideoShowcase
                     src={isCompany ? "/videos/hero-bite.mp4" : "/videos/hero-bite.mp4"}
                     poster={isCompany ? "/videos/hero-bite-poster.jpg" : "/videos/hero-bite-poster.jpg"}
                   />
                 </Box>
 
-                {/* company logo circles — swap set per toggle; click scrolls to Top Companies */}
-                {(isCompany ? HERO_LOGOS_COMPANY : HERO_LOGOS_SEEKER).map((co, i) => {
-                  const seekerPositions = [
-                    { sx: { left: { md: "48%", lg: "42%" }, top: 20 },  d: 0 },
-                    { sx: { left: "-20%", top: 10 },                    d: 0.5 },
-                    { sx: { left: "88%", top: 24 },                     d: 1.4 },
-                    { sx: { left: { md: "4%", lg: "12%" }, top: 200 },  d: 2.6 },
-                    { sx: { left: { md: "36%", lg: "34%" }, top: 170 }, d: 0.9 },
-                    { sx: { left: { md: "56%", lg: "68%" }, top: -30 },  d: 1.8 },
-                    { sx: { left: { md: "92%", lg: "92%" }, top: 130 }, d: 2.0 },
-                    { sx: { left: { md: "-8%", lg: "-12%" }, top: 230 }, d: 1.1 },
-                  ];
-                  const companyPositions = [
-                    { sx: { left: { md: "50%", lg: "44%" }, top: 25 },  d: 0 },
-                    { sx: { left: "72%", top: -40 },                     d: 0.6 },
-                    { sx: { left: "90%", top: 20 },                     d: 1.2 },
-                    { sx: { left: { md: "6%", lg: "4%" }, top: 40 },  d: 2.4 },
-                    { sx: { left: { md: "82%", lg: "94%" }, top: 165 }, d: 1.6 },
-                    { sx: { left: "-20%", top: 15 },                    d: 0.8 },
-                    { sx: { left: { md: "16%", lg: "24%" }, top: 150 }, d: 2.0 },
-                  ];
-                  const positions = isCompany ? companyPositions : seekerPositions;
-                  const { sx, d } = positions[i];
-                  return (
-                  <Box key={`${view}-${co.name}`} title={co.name} onClick={onCompaniesClick} sx={{
-                    cursor: "pointer",
-                    position: "absolute", ...sx, zIndex: 5,
-                    width: 50, height: 50, borderRadius: "50%", bgcolor: "#fff",
-                    display: { xs: "none", md: "flex" }, alignItems: "center", justifyContent: "center",
-                    boxShadow: "0 12px 30px rgba(31,49,43,0.18)",
-                    opacity: REDUCED ? 1 : 0,
-                    animation: REDUCED ? "none"
-                      : `chipPop .6s cubic-bezier(0.34,1.4,0.5,1) ${1.3 + d * 0.2}s forwards, heroFloat 4.5s ease-in-out ${2 + d}s infinite`,
-                    "@keyframes chipPop": {
-                      from: { opacity: 0, transform: "scale(0.4) translateY(14px)" },
-                      to:   { opacity: 1, transform: "scale(1) translateY(0)" },
-                    },
-                    "@keyframes heroFloat": {
-                      "0%,100%": { transform: "translateY(0)" },
-                      "50%":     { transform: "translateY(-9px)" },
-                    },
-                  }}>
-                    <CompanyLogoChip {...co} />
-                  </Box>
-                  );
-                })}
+                {/* "Verified companies hiring here" — tidy logo row, lined up with the
+                     chips under the search bar. Swaps set per toggle; click scrolls to Top Companies. */}
+                <Box sx={{
+                  position: "absolute", right: 4, top: { md: 480, lg: 490 }, zIndex: 5,
+                  display: { xs: "none", md: "flex" }, flexDirection: "column", gap: 1.25,
+                }}>
+                  <Typography sx={{ fontFamily: FONT, fontSize: 11.5, fontWeight: 700, letterSpacing: "1.6px", color: "#022124" }}>
+                    VERIFIED COMPANIES HIRING HERE
+                  </Typography>
+                  <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+                    {(isCompany ? HERO_LOGOS_COMPANY : HERO_LOGOS_SEEKER).slice(0, 5).map((co, i) => (
+                      <Box key={`${view}-${co.name}`} component="button" type="button" title={co.name}
+                        aria-label={`${co.name} — see top companies`} onClick={onCompaniesClick} sx={{
+                        appearance: "none", border: 0, p: 0, cursor: "pointer",
+                        width: 50, height: 50, borderRadius: "50%", bgcolor: "#fff", flexShrink: 0,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        boxShadow: "0 10px 24px rgba(31,49,43,0.16)",
+                        opacity: REDUCED ? 1 : 0,
+                        animation: REDUCED ? "none" : `chipPop .55s cubic-bezier(0.34,1.4,0.5,1) ${0.9 + i * 0.12}s forwards`,
+                        "@keyframes chipPop": {
+                          from: { opacity: 0, transform: "scale(0.4) translateY(14px)" },
+                          to:   { opacity: 1, transform: "scale(1) translateY(0)" },
+                        },
+                        "&:focus-visible": { outline: `2px solid ${C.sageDark}`, outlineOffset: 2 },
+                      }}>
+                        <CompanyLogoChip {...co} />
+                      </Box>
+                    ))}
+                    <Box component="button" type="button" onClick={onCompaniesClick} sx={{
+                      appearance: "none", border: 0, cursor: "pointer", height: 50, px: 2.25,
+                      borderRadius: 999, bgcolor: "rgba(255,255,255,0.85)", color: "#24433E",
+                      fontFamily: FONT, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
+                      "&:focus-visible": { outline: `2px solid ${C.sageDark}`, outlineOffset: 2 },
+                    }}>
+                      + more joining
+                    </Box>
+                  </Stack>
+                </Box>
 
                 {/* jobseeker cards */}
                 {!isCompany && <HiredStatCard />}
-                <ScoreCard show={!isCompany} isCompany={false} sx={{ right: -6, top: { md: 472, lg: 495 } }} />
+                <ScoreCard show={!isCompany} isCompany={false} sx={{ right: -6, top: { md: 235, lg: 245 } }} />
 
                 {/* company cards */}
                 <HeroInfoCard show={isCompany} glow sx={{
-                    width: 210, p: "5px 10px", left: { md: -20, lg: -130 }, top: { md: 230, lg: 210 },
+                    width: 210, p: "5px 10px", left: { md: -170, lg: -150 }, top: { md: 100, lg: 100 },
                 }}>
                                     <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
                     <Box component="svg" viewBox="0 0 44 50" aria-hidden="true" sx={{
@@ -793,7 +767,7 @@ export default function HeroSection({ onHowItWorks, onCompaniesClick }) {
                     ))}
                   </Box>
                 </HeroInfoCard>
-                <ScoreCard show={isCompany} isCompany sx={{ right: -6, top: { md: 472, lg: 495 } }} />
+                <ScoreCard show={isCompany} isCompany sx={{ right: -6, top: { md: 235, lg: 245 } }} />
               </Box>
             </Box>
           </Stack>

@@ -355,6 +355,7 @@ export default function Profile({ candidateId: candidateIdProp }) {
               <ResumeSection
                 candidateId={candidateId}
                 resume={data.resume}
+                headline={data.headline?.resume_headline}
                 loading={loading}
                 onRefresh={refresh}
               />

@@ -11,6 +11,8 @@ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 
 import { SectionCard, ConfirmDialog } from '../parts';
 import useResumeEditor from '@/hooks/jobseeker/useResumeEditor';
+import useResumeMatch from '@/hooks/jobseeker/useResumeMatch';
+import ResumeMatchPanel from './ResumeMatchPanel';
 import {
   RESUME_ACCEPT_ATTRIBUTE,
   RESUME_MAX_FILE_SIZE,
@@ -98,8 +100,13 @@ function ActionIconButton({ tooltip, href, target, rel, onClick, disabled, child
 
 /* ── Main component ───────────────────────────────────────────────────── */
 
-export default function ResumeSection({ candidateId, resume, loading, onRefresh }) {
+export default function ResumeSection({ candidateId, resume, headline, loading, onRefresh }) {
   const editor = useResumeEditor({ candidateId, resume, onSaved: onRefresh });
+  const match = useResumeMatch({
+    candidateId,
+    hasResume: editor.hasResume && !editor.uploading,
+    resumeKey: `${editor.updatedAt || ''}|${editor.filename}|${headline || ''}`,
+  });
 
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
@@ -163,13 +170,13 @@ export default function ResumeSection({ candidateId, resume, loading, onRefresh 
         )}
 
         {editor.hasResume ? (
-          <Stack gap={2}>
+          <Stack sx={{ gap: 2 }}>
             {/* ── File row ─────────────────────────────────────────── */}
             <Stack
               direction="row"
-              alignItems="center"
-              gap={2.25}
               sx={{
+                alignItems: 'center',
+                gap: 2.25,
                 p: 2.25,
                 border: `1px solid ${RESUME_COLORS.border}`,
                 borderRadius: 2,
@@ -240,7 +247,7 @@ export default function ResumeSection({ candidateId, resume, loading, onRefresh 
               </Box>
 
               {/* Actions — view / download / remove */}
-              <Stack direction="row" gap={1.25} sx={{ flexShrink: 0 }}>
+              <Stack direction="row" sx={{ gap: 1.25, flexShrink: 0 }}>
                 <ActionIconButton
                   tooltip="View resume"
                   href={editor.viewUrl}
@@ -264,6 +271,9 @@ export default function ResumeSection({ candidateId, resume, loading, onRefresh 
                 </ActionIconButton>
               </Stack>
             </Stack>
+
+            {/* ── Resume vs JDs matching the headline: score + lacking areas ── */}
+            <ResumeMatchPanel match={match} />
 
             {/* ── Replace zone (drop target + button) ──────────────── */}
             <Box

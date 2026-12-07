@@ -36,7 +36,7 @@ export default function HeroVideoShowcase({
   return (
     <Box sx={{
       position: "relative", zIndex: 3,
-      width: { xs: "min(92vw, 420px)", md: 420, lg: 460 },
+      width: { xs: "min(92vw, 420px)", md: 460, lg: 540 },
       aspectRatio: "16 / 9",
       bgcolor: "#fff", borderRadius: "26px", p: "7px", boxSizing: "border-box",
       boxShadow: "0 26px 60px rgba(31,49,43,0.22)",

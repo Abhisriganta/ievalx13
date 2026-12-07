@@ -324,6 +324,13 @@ const resume = {
   remove: (candidateId) =>
     jobseekerService.deleteResume(candidateId).then(() => true),
 
+  /** @returns {Promise<Object|null>} headline-matched JD reviews, score, lacking areas — null when no resume */
+  match: (candidateId, options) =>
+    jobseekerService
+      .getResumeJobMatch(candidateId, options)
+      .then((res) => asObject(res))
+      .catch(tolerate404(null)),
+
   viewUrl: (candidateId) =>
     candidateId ? jobseekerService.resumeViewUrl(candidateId) : '',
 

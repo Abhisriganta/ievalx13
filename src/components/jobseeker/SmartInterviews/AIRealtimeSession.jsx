@@ -8,7 +8,7 @@ import {
 import {
   Mic, MicOff, Videocam, VideocamOff, Warning,
   Timer, StopCircle, CheckCircle, CheckCircleOutlined, Headset,
-  FaceOutlined,
+  FaceOutlined, AccountBalanceWallet,
 } from '@mui/icons-material';
 
 import smartInterviewService from '@/services/api/jobseeker/smartInterviewService';
@@ -18,9 +18,11 @@ import {
 import AIRealtimeAvatar from './AIRealtimeAvatar';
 import campusDriveService from '@/services/api/jobseeker/campusDriveService'; 
 import quickInterviewService from '@/services/api/jobseeker/quickInterviewService';
+import { useBillingGate } from '@/components/jobseeker/billingGate/billingGateContext';
 import useInterviewProctoring from '@/hooks/jobseeker/useInterviewProctoring';
 import useFaceGate from '@/hooks/jobseeker/useFaceGate';
 import proctoringService from '@/services/api/jobseeker/proctoringService';
+import { launchProctorAgent } from '@/services/proctorAgent';
 import NoiseSuppressionService from '@/services/noiseSupression';
 // ── Design tokens ───────────────────────────────────────────────────────────
 const C = {
@@ -129,6 +131,7 @@ class SimpleVAD {
 const AIRealtimeSession = () => {
   const { configId } = useParams();
   const navigate = useNavigate();
+  const billingGate = useBillingGate();
     const isCampus = new URLSearchParams(window.location.search).get('campus') === '1'; 
     const isQuick  = new URLSearchParams(window.location.search).get('quick')  === '1';
 
@@ -279,14 +282,17 @@ const AIRealtimeSession = () => {
 
 
   const startSession = useCallback(async () => {
+    launchProctorAgent();
     setPermissionState('requesting');
     setPermissionError('');
 
     // ── Step 1: acquire mic + camera ────────────────────────────────────
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: 'user' },
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw { name: 'SecurityError', message: 'Camera/microphone access requires a secure (HTTPS) connection. Please use HTTPS or localhost.' };
+      }
+      stream = await navigator.mediaDevices.getUserMedia({        video: { width: 640, height: 480, facingMode: 'user' },
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
@@ -773,12 +779,24 @@ const hexStr = audioQueueRef.current.shift();
 
     const init = async () => {
       try {
+        // Prepaid billing: a Quick Interview is charged when it starts — confirm the price first.
+        let quickPass = null;
+        if (isQuick && !isCampus) {
+          quickPass = await billingGate.confirmFeature('QUICK_INTERVIEW');
+          if (cancelled) return;
+          if (!quickPass) {
+            // Go back only to a page inside the app; opened directly → the dashboard.
+            if ((window.history.state?.idx ?? 0) > 0) navigate(-1); else navigate('/jobseeker/overview', { replace: true });
+            return;
+          }
+        }
         setPhase('connecting');
         const data = isCampus
   ? await campusDriveService.startCampusDrive(configId) 
   : isQuick
-  ? await quickInterviewService.startQuickInterview()  
+  ? await quickInterviewService.startQuickInterview(quickPass?.expected)  
   : await smartInterviewService.startRealtimeAI(configId);
+        if (isQuick && !isCampus) billingGate.refresh();
 
         if (cancelled) return;
         if (!data?.session_id) throw new Error('No session_id in response');
@@ -846,12 +864,21 @@ const hexStr = audioQueueRef.current.shift();
      } catch (err) {
         if (!cancelled) {
           console.error('[Session] Init failed:', err);
+          billingGate.handleError(err);   // billing refusal → the billing dialog (the page keeps its error screen)
+          const is402 = err?.status === 402 || err?.response?.status === 402;
           const detail = err?.response?.data?.detail
             || err?.response?.data?.message
             || err.message
             || 'Failed to start interview';
-          setErrorMsg(detail);
-          setPhase('error');
+          if (is402) {
+            const bal = err?.balancePaise ?? err?.response?.data?.Balance_Paise ?? 0;
+            const req = err?.requiredPaise ?? err?.response?.data?.Required_Paise ?? 0;
+            setErrorMsg(`${detail}\n\nBalance: ₹${(bal / 100).toLocaleString('en-IN')}, Required: ₹${(req / 100).toLocaleString('en-IN')}`);
+            setPhase('wallet_error');
+          } else {
+            setErrorMsg(detail);
+            setPhase('error');
+          }
         }
       }
     };
@@ -997,6 +1024,80 @@ const hexStr = audioQueueRef.current.shift();
   const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   // Normal countdown; when over limit show elapsed overtime in amber (+M:SS)
   const timerDisplay = isOverTime ? `+${fmtTime(roundTime - maxDuration)}` : fmtTime(timeLeft);
+
+  // ── PHASE: Wallet Error (insufficient balance — 402) ─────────
+  if (phase === 'wallet_error') {
+    const _backPath = isQuick ? '/jobseeker/profile' : '/jobseeker/smart-interviews/ai';
+    return (
+      <Box sx={BRAND_SHELL}>
+        <Box aria-hidden sx={{
+          position: 'absolute', top: '-12%', right: '-5%',
+          width: '45vmin', height: '45vmin', borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(127,158,126,0.12) 0%, transparent 70%)',
+          pointerEvents: 'none',
+        }} />
+        <Box sx={{
+          position: 'relative', zIndex: 1,
+          bgcolor: BRAND.surface,
+          borderRadius: '24px',
+          border: `1px solid ${BRAND.border}`,
+          boxShadow: '0 24px 64px rgba(2,33,36,0.10), 0 4px 16px rgba(2,33,36,0.06)',
+          width: { xs: 'calc(100% - 32px)', sm: 440 },
+          maxWidth: 440,
+          px: { xs: 3.5, sm: 4.5 }, py: { xs: 4, sm: 4.5 },
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+          gap: 2.25, textAlign: 'center',
+        }}>
+          <Box sx={{
+            width: 72, height: 72, borderRadius: '50%',
+            bgcolor: '#FEF3C7',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            border: `1px solid ${BRAND.border}`,
+          }}>
+            <AccountBalanceWallet sx={{ fontSize: 36, color: '#A35A2D' }} />
+          </Box>
+          <Typography sx={{
+            color: BRAND.ink, fontWeight: 600, fontSize: '1.35rem',
+            letterSpacing: '-0.01em', lineHeight: 1.2,
+            fontFamily: "'DM Serif Display','Jost',serif",
+          }}>
+            Insufficient Wallet Balance
+          </Typography>
+          <Typography sx={{
+            color: BRAND.muted, fontSize: '0.925rem', lineHeight: 1.55,
+            maxWidth: 340, whiteSpace: 'pre-line',
+          }}>
+            {errorMsg}
+          </Typography>
+          <Box sx={{ width: '100%', height: 1, bgcolor: BRAND.border, my: 0.5 }} />
+          <Button
+            fullWidth variant="contained"
+            onClick={() => navigate('/jobseeker/billing?tab=wallet')}
+            startIcon={<AccountBalanceWallet sx={{ fontSize: 18 }} />}
+            sx={{
+              bgcolor: BRAND.navy, color: '#fff', textTransform: 'none',
+              fontWeight: 600, fontSize: '0.95rem', borderRadius: '12px', py: 1.35,
+              boxShadow: '0 6px 16px rgba(2,33,36,0.18)',
+              '&:hover': { bgcolor: '#043034', boxShadow: '0 8px 20px rgba(2,33,36,0.24)' },
+            }}
+          >
+            Top Up Wallet
+          </Button>
+          <Button
+            fullWidth
+            onClick={() => navigate(_backPath)}
+            sx={{
+              color: BRAND.faint, textTransform: 'none',
+              fontWeight: 600, fontSize: '0.85rem',
+              '&:hover': { color: BRAND.ink, bgcolor: 'transparent' },
+            }}
+          >
+            ← Go Back
+          </Button>
+        </Box>
+      </Box>
+    );
+  }
 
   // ── PHASE: Error ─────────
   if (phase === 'error') {

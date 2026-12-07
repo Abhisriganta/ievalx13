@@ -66,6 +66,7 @@ import TestWatermark from './TestWatermark';
 import AssessmentInstructions from './AssessmentInstructions';
 import ManualTestInstructions from './ManualtestInstructions';
 import useAssessmentProctoring from '@/hooks/jobseeker/useAssessmentProctoring';
+import { launchProctorAgent } from '@/services/proctorAgent';
 
 const FONT    = "'Jost','DM Sans',sans-serif";
 const NAVY    = '#022124';   
@@ -2105,6 +2106,7 @@ export default function AIAssessmentTest() {
         sectionCount={sectionsSummary?.length ?? 0}
         questionTypes={questionTypes}
         onStart={() => {
+          launchProctorAgent();
           setInstructionsAccepted(true);
           enterFullscreen();
         }}

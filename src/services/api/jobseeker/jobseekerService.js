@@ -479,6 +479,24 @@ const jobseekerService = {
       : jobseekerService.uploadResume(candidateId, file);
   },
 
+
+  getResumeJobMatch: (candidateId, { refresh = false, headline } = {}) =>
+    api.get(`/jobseeker/resume/match/${candidateId}`, {
+      headers: authHeader(),
+      params: { ...(refresh ? { refresh: 1 } : {}), ...(headline ? { headline } : {}) },
+      timeout: 150000,
+    }),
+
+  // Review the resume against every open JD that matches the resume headline.
+  // The server reviews a batch per call (AI, ~30-100 s) and returns
+  // jobs_pending; call again until it is 0. Reviewed JDs are cached.
+  getResumeJobMatch: (candidateId, { refresh = false, headline } = {}) =>
+    api.get(`/jobseeker/resume/match/${candidateId}`, {
+      headers: authHeader(),
+      params: { ...(refresh ? { refresh: 1 } : {}), ...(headline ? { headline } : {}) },
+      timeout: 150000,
+    }),
+
   resumeViewUrl: (candidateId) =>
     candidateId ? `/api/jobseeker/resume/view/${candidateId}` : '',
 
