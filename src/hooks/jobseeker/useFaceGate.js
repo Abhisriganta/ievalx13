@@ -28,6 +28,11 @@ export default function useFaceGate() {
   if (streamRef.current) return; // already on
   setState('requesting');
   setErrorMessage('');
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    setState('error');
+    setErrorMessage('Camera access needs a secure connection. Open this page over HTTPS or via localhost.');
+    return;
+  }
   try {
     let stream = null;
     try {

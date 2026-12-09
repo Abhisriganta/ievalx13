@@ -50,6 +50,9 @@ const BRAND = {
 };
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50, 'all'];
+
+/* List-view column widths (md+) — shared by the header row and every list row. */
+const LIST_COL = { duration: 90, result: 200, status: 150, action: 170 };
 const DEFAULT_PAGE_SIZE = 10;
 
 const VIEW_CHIPS = [
@@ -244,24 +247,30 @@ function AICard({
   ) : null;
 
   const company   = iv.company_name || 'AI Interview';
-  const roundSuffix = iv.total_rounds > 1 ? ` · Round ${iv.round_number}/${iv.total_rounds}` : '';
   const removedNote = iv.round_removed
     ? ' · 🗄 round removed for new candidates — your flow continues'
     : '';
-  const roundName = (iv.interview_name || 'AI Interview') + roundSuffix + removedNote;
+  const roundName = (iv.interview_name || 'AI Interview')
+    .replace(/\s*[—–-]\s*round\s*[-–]?\s*\d+/gi, '')
+    .replace(/\s*[—–]\s*[^—–]*interview[^—–]*$/i, '') + removedNote;
   const jobTitle  = iv.job_title || 'AI Interview';
   const avatarBg  = avatarColorFor(company);
   const logoUrl   = iv.company_logo_url;
   const hasScore  = typeof iv.score === 'number';
   const sTone     = hasScore ? scoreTone(iv.score) : null;
+  const decisionColor =
+    eff === 'rejected' ? BRAND.danger
+    : (eff === 'approved' || (eff === 'completed' && iv.decision === 'approved')) ? BRAND.done
+    : (eff === 'awaiting_decision' || eff === 'completed') ? '#8A6A1F'
+    : null;
 
   const windowText =
     eff === 'scheduled' ? `Opens ${fmtDateTime(iv.window_start) ?? '—'}`
     : eff === 'expired'   ? (iv.window_end ? `Closed ${fmtDateTime(iv.window_end)}` : 'Window closed')
-    : eff === 'completed' ? 'Submitted — awaiting nothing more'
-    : eff === 'awaiting_decision' ? '⏳ Submitted — waiting for the employer\u2019s decision'
-    : eff === 'approved'  ? '✓ Approved by the employer — your next round will unlock'
-    : eff === 'rejected'  ? 'The employer chose not to proceed after this round'
+    : eff === 'completed' ? (iv.decision === 'approved' ? '✓ Approved' : '⏳ Pending')
+    : eff === 'awaiting_decision' ? '⏳ Pending'
+    : eff === 'approved'  ? '✓ Approved'
+    : eff === 'rejected'  ? '✕ Rejected'
     : eff === 'resched_requested' ? `🔁 Reschedule requested${iv.reschedule_reason ? ` — \u201C${iv.reschedule_reason}\u201D` : ''} — waiting for a new time`
     : eff === 'missed'    ? 'Missed — window closed with no attempt'
     : eff === 'cancelled' ? 'Cancelled by the employer'
@@ -373,6 +382,7 @@ function AICard({
     </Button>
   );
 
+
   /* ── LIST VIEW ────────────────────────────────────────────────────────── */
   if (viewMode === 'list') {
     return (
@@ -406,7 +416,7 @@ function AICard({
               checked={selected}
               onChange={() => onToggleSelect(iv)}
               onClick={(e) => e.stopPropagation()}
-              sx={{ p: 0.5, color: BRAND.borderStrong, '&.Mui-checked': { color: BRAND.sage } }}
+              sx={{ p: 0.5, width: 34, flexShrink: 0, color: BRAND.borderStrong, '&.Mui-checked': { color: BRAND.sage } }}
             />
           )}
 
@@ -434,7 +444,7 @@ function AICard({
           </Stack>
 
           {/* Meta cluster */}
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexShrink: 0 }}> 
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexShrink: 0, width: { md: LIST_COL.duration } }}> 
             {iv.duration_mins > 0 && (
               <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
                 <AccessTimeOutlined sx={{ fontSize: 14, color: BRAND.faint }} />
@@ -446,21 +456,22 @@ function AICard({
           </Stack>
 
           {/* Window text */}
-          {windowText && (
-            <Tooltip title={windowText} arrow placement="top" enterDelay={400}>
-              <Typography sx={{
-                fontFamily: FONT, fontSize: '0.78rem', fontWeight: 600,
-                color: urgent ? BRAND.amber : BRAND.muted,
-                flex: '1 1 auto', minWidth: 0,
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}>
-                {windowText}
-              </Typography>
-            </Tooltip>
-          )}
+          <Box sx={{ width: { md: LIST_COL.result }, flexShrink: 0, minWidth: 0 }}>
+            {windowText && (
+              <Tooltip title={windowText} arrow placement="top" enterDelay={400}>
+                <Typography sx={{
+                  fontFamily: FONT, fontSize: '0.78rem', fontWeight: 600,
+                  color: decisionColor || (urgent ? BRAND.amber : BRAND.muted),
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>
+                  {windowText}
+                </Typography>
+              </Tooltip>
+            )}
+          </Box>
 
-          {/* Status pill + optional score + action */}
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+          {/* Status pill + optional score */}
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0, width: { md: LIST_COL.status } }}>
             {scorePill}
             <Box sx={{
               display: 'inline-flex', alignItems: 'center', gap: 0.6,
@@ -472,12 +483,14 @@ function AICard({
               <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'currentColor' }} />
               {pill.label}
             </Box>
-            <Stack direction="row" spacing={0.75}
-              sx={{ alignItems: 'center', flexShrink: 0, flexWrap: 'wrap',
-                rowGap: 0.75, justifyContent: 'flex-end', maxWidth: '100%' }}>
-              {rescheduleBtn}
-              {hasAction && makeActionBtn(true)}
-            </Stack>
+          </Stack>
+
+          {/* Action */}
+          <Stack direction="row" spacing={0.75}
+            sx={{ alignItems: 'center', flexShrink: 0, width: { md: LIST_COL.action },
+              justifyContent: { md: 'flex-end' } }}>
+            {rescheduleBtn}
+            {hasAction && makeActionBtn(true)}
           </Stack>
         </Stack>
       </Paper>
@@ -606,7 +619,7 @@ function AICard({
           <Tooltip title={windowText} arrow placement="top" enterDelay={400}>
             <Typography sx={{
               fontFamily: FONT, fontSize: 12.5, fontWeight: 600,
-              color: urgent ? BRAND.amber : BRAND.muted,
+              color: decisionColor || (urgent ? BRAND.amber : BRAND.muted),
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
             }}>
               {windowText}
@@ -666,7 +679,7 @@ const AIInterview = () => {
   const [error,       setError]       = useState(null);
 
   const [view,         setView]         = useState('all');
-  const [viewMode,     setViewMode]     = useState('grid');
+  const [viewMode,     setViewMode]     = useState('list');
   const [searchQuery,  setSearchQuery]  = useState('');
   const [page,         setPage]         = useState(1);
   const [pageSize,     setPageSize]     = useState(DEFAULT_PAGE_SIZE);
@@ -1212,7 +1225,26 @@ const AIInterview = () => {
                 </Button>
               )}
             </Box>
+          
           ) : (
+            <>
+            {viewMode === 'list' && (
+              <Stack direction="row" spacing={2} sx={{
+                display: { xs: 'none', md: 'flex' }, alignItems: 'center',
+                pl: '21px', pr: '17px', pb: 1,
+                '& > *': {
+                  fontFamily: FONT, fontSize: '0.68rem', fontWeight: 700, color: BRAND.faint,
+                  textTransform: 'uppercase', letterSpacing: '0.08em',
+                },
+              }}>
+                {canManage && <Box sx={{ width: 34, flexShrink: 0 }} />}
+                <Box sx={{ flex: '1 1 300px', minWidth: 0 }}>Job</Box>
+                <Box sx={{ width: LIST_COL.duration, flexShrink: 0 }}>Duration</Box>
+                <Box sx={{ width: LIST_COL.result, flexShrink: 0 }}>Result</Box>
+                <Box sx={{ width: LIST_COL.status, flexShrink: 0 }}>Status</Box>
+                <Box sx={{ width: LIST_COL.action, flexShrink: 0, textAlign: 'right' }}>Action</Box>
+              </Stack>
+            )}
             <Box sx={{
               display: 'grid',
               gridTemplateColumns: {
@@ -1242,6 +1274,7 @@ const AIInterview = () => {
                 );
               })}
             </Box>
+            </>
           )}
 
           {/* ── Pagination bar ───────────────────────────────────────────── */}
@@ -1373,9 +1406,7 @@ const AIInterview = () => {
           <Typography sx={{ fontFamily: FONT, fontSize: '0.84rem',
             color: BRAND.muted, mb: 1.5 }}>
             {reschedDlg?.iv?.interview_name || 'This interview'}
-            {reschedDlg?.iv?.total_rounds > 1
-              ? ` · Round ${reschedDlg?.iv?.round_number}/${reschedDlg?.iv?.total_rounds}`
-              : ''} — tell the employer why you need a new time. Only this
+            {' '}— tell the employer why you need a new time. Only this
             round moves; your completed rounds are untouched.
           </Typography>
           <TextField

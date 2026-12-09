@@ -16,6 +16,8 @@ import {
   connectWS, sendWSMessage, disconnectWS, getWSState, processAudioForWS,
 } from '@/services/api/jobseeker/aiRealtimeService';
 import AIRealtimeAvatar from './AIRealtimeAvatar';
+// ── DITTO: import DittoAvatarPanel ───────────────────────────────────────────
+import DittoAvatarPanel from './DittoAvatarPanel';
 import campusDriveService from '@/services/api/jobseeker/campusDriveService'; 
 import quickInterviewService from '@/services/api/jobseeker/quickInterviewService';
 import { useBillingGate } from '@/components/jobseeker/billingGate/billingGateContext';
@@ -158,8 +160,10 @@ const AIRealtimeSession = () => {
 );
   const [roundTime, setRoundTime] = useState(0);
  
-  const [sessionMaxSecs, _setSessionMaxSecs] = useState(isQuick ? 600 : 2400);
+  const [sessionMaxSecs, _setSessionMaxSecs] = useState(isQuick ? 600 : isCampus ? 1800 : 2400);
   const isSingleRoundRef = useRef(isQuick || isCampus);
+  // True once the backend sends a session-level timer_tick (40-min standard AI interview too)
+  const gotSessionTickRef = useRef(false);
 
   const [questionNumber, setQuestionNumber] = useState(0);
   const [subtitle, setSubtitle] = useState('');
@@ -170,6 +174,16 @@ const AIRealtimeSession = () => {
   const [isAISpeaking, setIsAISpeaking] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+
+  // ── DITTO: Ditto avatar state + ref ────────────────────────────────────────
+  // dittoPhotoUrl    — static avatar still, shown whenever the AI is not speaking
+  // dittoQuestionUrl — current question video (Chatterbox TTS baked in by ffmpeg)
+  // dittoVideoActiveRef — when true, audio_chunk WS messages are dropped to
+  //   prevent double audio (the MP4 already has TTS audio embedded by ffmpeg)
+  const [dittoPhotoUrl, setDittoPhotoUrl] = useState(null);
+  const [dittoQuestionUrl, setDittoQuestionUrl] = useState(null);
+  const dittoVideoActiveRef = useRef(false);
+  // ─────────────────────────────────────────────────────────────────────────────
 
   // ── State: proctoring / UI ────────────────────────────────────────────────
   const [cameraOn, setCameraOn] = useState(true);
@@ -625,18 +639,72 @@ const hexStr = audioQueueRef.current.shift();
         audioQueueRef.current = [];
         isPlayingRef.current = false;
         audioEndReceivedRef.current = false;
+        // A reset means the backend is discarding the current turn (repeat,
+        // interrupt, phase change). Drop the video with it, otherwise a stale
+        // one keeps playing over the replacement question.
+        if (dittoVideoActiveRef.current) {
+          console.log('[DITTO] audio_reset cleared active video');
+          dittoVideoActiveRef.current = false;
+          setDittoQuestionUrl(null);
+        }
         break;
 
+      // ── DITTO: drop WS audio while Ditto question video plays ─────────────
       case 'audio_chunk':
+        // dittoVideoActiveRef.current=true when the question video is playing.
+        // That video has Chatterbox TTS baked in by ffmpeg — accepting WS audio
+        // simultaneously would cause double audio. Drop all chunks while set.
+        if (dittoVideoActiveRef.current) break;
         if (msg.audio) {
           audioQueueRef.current.push(msg.audio);
           if (!isPlayingRef.current && playNextChunkRef.current) playNextChunkRef.current();
         }
         break;
 
+      // ── DITTO: three new message types ──────────────────────────────────
+      case 'ditto_photo':
+        // Static avatar still — received once at session start. Shown whenever
+        // the AI is not speaking (candidate answering, between questions).
+        console.log('[DITTO] photo received:', msg.url);
+        setDittoPhotoUrl(msg.url);
+        break;
+
+      case 'ditto_video':
+        // Question video URL — arrives just before this question's audio_chunk
+        // messages. The MP4 already carries the TTS audio, so we drop those
+        // chunks (see the audio_chunk guard) and let the video be the single
+        // source of both picture and sound.
+        //
+        // Because the chunks are dropped, playNextChunk never runs — and that
+        // is the function that normally sets isAISpeaking. So we set it here
+        // instead. Without this the mic opens the instant audio_end lands and
+        // the silence timer fires straight through the question.
+        console.log('[DITTO] video received:', msg.question_id, msg.url?.slice(-45));
+        setDittoQuestionUrl(msg.url);
+        dittoVideoActiveRef.current = true;
+        setIsAISpeaking(true);
+        if (vadRef.current) vadRef.current.setAIPlaying(true);
+        if (stopRecordingRef.current) stopRecordingRef.current(false);
+        break;
+
+      case 'ai_speaking_end':
+        // Backend finished sending audio. It has no idea how far along the
+        // video is on this end, so if one is still playing we ignore this and
+        // let onQuestionVideoEnd close the turn. Clearing the flag here would
+        // re-open the mic while the avatar is still mid-sentence.
+        if (dittoQuestionUrl) break;
+        dittoVideoActiveRef.current = false;
+        break;
+      // ─────────────────────────────────────────────────────────────────────
+
 
      case 'audio_end':
         console.log('[DEBUG audio_end] received. isPlaying=', isPlayingRef.current, 'queueLen=', audioQueueRef.current.length);
+        // While a Ditto video is playing the WS audio queue is empty by design,
+        // so the drain check below would fire immediately and open the mic
+        // mid-question — which is what made the silence timer trip during the
+        // very first technical question. The video's onEnded ends the turn.
+        if (dittoVideoActiveRef.current) break;
         audioEndReceivedRef.current = true;
         if (!isPlayingRef.current && audioQueueRef.current.length === 0) {
           // Queue already drained — start recording immediately
@@ -683,6 +751,7 @@ const hexStr = audioQueueRef.current.shift();
       }
 
       case 'timer_tick':
+        if (msg.is_single_round) gotSessionTickRef.current = true;
         if (typeof msg.remaining_seconds === 'number') {
           const _lockedMax = msg.is_single_round
             ? sessionMaxSecs
@@ -943,6 +1012,19 @@ const hexStr = audioQueueRef.current.shift();
 
     return () => clearInterval(roundTimerRef.current);
   }, [phase, currentRound]);
+
+  const timeUpTeardownRef = useRef(null);
+  useEffect(() => {
+    if (phase !== 'live' || !(isSingleRoundRef.current || gotSessionTickRef.current) || isCompleteRef.current) return;
+    if (roundTime < sessionMaxSecs) return;
+    isCompleteRef.current = true;
+    clearInterval(roundTimerRef.current);
+    setRoundTime(sessionMaxSecs);
+    timeUpTeardownRef.current = setTimeout(() => {
+      if (!endingRef.current && doTeardownRef.current) doTeardownRef.current('backend_completed');
+    }, 8000);
+  }, [roundTime, phase, sessionMaxSecs]);
+  useEffect(() => () => clearTimeout(timeUpTeardownRef.current), []);
 
   // ── Fullscreen listener ──────
   useEffect(() => {
@@ -1864,7 +1946,32 @@ const hexStr = audioQueueRef.current.shift();
 
         {/* Left — AI avatar + subtitle */}
         <Box sx={{ flex: { xs: '0 0 45%', md: '0 0 55%' }, position: 'relative', overflow: 'hidden' }}>
+          {/* Existing animated SVG avatar — always rendered.
+              DittoAvatarPanel returns null when no URLs set, so this shows
+              through unchanged. Zero visual regression when Ditto is down. */}
           <AIRealtimeAvatar isPlaying={isAISpeaking} isListening={isRecording} isWaiting={!isAISpeaking && !isRecording} />
+
+          {/* ── DITTO: real-face video overlay ──────────────────────────────
+              Sits above the SVG avatar (position:absolute inset:0 zIndex:10).
+              Returns null when both URLs are null → SVG shows through.
+              Question video: muted=false (Chatterbox TTS embedded by ffmpeg).
+          */}
+          <DittoAvatarPanel
+            photoUrl={dittoPhotoUrl}
+            questionVideoUrl={dittoQuestionUrl}
+            isAISpeaking={isAISpeaking}
+            onQuestionVideoEnd={() => {
+              // The video finishing IS the end of the AI's turn — this is the
+              // hand-off that audio_end would normally perform.
+              setDittoQuestionUrl(null);
+              dittoVideoActiveRef.current = false;
+              audioEndReceivedRef.current = false;
+              setIsAISpeaking(false);
+              if (vadRef.current) vadRef.current.setAIPlaying(false);
+              if (startRecordingRef.current) startRecordingRef.current();
+            }}
+          />
+          {/* ─────────────────────────────────────────────────────────────── */}
           {subtitle && (
             <Box sx={{
               position: 'absolute', bottom: 60, left: 16, right: 16,
